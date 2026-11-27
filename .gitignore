@@ -1,26 +1,16 @@
-# Python
-__pycache__/
+pycache/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
 env/
-
-# Данные (генерируемые)
 data/chunks.jsonl
 data/metrics.json
-
-# Jupyter
+data/rag.db
 .ipynb_checkpoints/
-
-# Streamlit
 .streamlit/secrets.toml
-
-# IDE
 .vscode/
 .idea/
 *.swp
-
-# OS
 .DS_Store
 Thumbs.db
