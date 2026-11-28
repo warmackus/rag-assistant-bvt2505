@@ -41,8 +41,17 @@
 
 text
 
+## Запуск через Docker
+
+Для запуска проекта вам понадобятся установленные [Docker](https://www.docker.com/products/docker-desktop/) и Docker Compose.
+
+1. Склонируйте репозиторий и перейдите в папку проекта:
+   ```bash
+   git clone https://github.com/warmackus/rag-assistant-bvt2505
+   cd rag-assistant-bvt2505
+   
 ## Быстрый старт
-ффффффф
+
 
 ```bash
 python -m venv .venv
