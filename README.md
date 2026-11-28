@@ -42,6 +42,7 @@
 text
 
 ## Быстрый старт
+ффффффф
 
 ```bash
 python -m venv .venv
