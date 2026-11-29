@@ -1,0 +1,10 @@
+services:
+  rag-assistant:
+    build: .
+    image: rag-assistant:latest
+    container_name: rag-assistant
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
