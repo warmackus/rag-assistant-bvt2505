@@ -1,22 +1,22 @@
-# RAG-ассистент для внутренней базы знаний
-
+RAG-ассистент для внутренней базы знаний
 Проект №3 «ИИ-ассистент для внутренней базы знаний» (RAG-прототип), партнёр — Сбер.
 Команда БВТ2501-06, 5 человек.
 
-## О проекте
+О проекте
+Прототип поисковой системы по внутренним документам: пользователь задаёт вопрос на естественном языке, система находит релевантные фрагменты документов и показывает их с указанием источника. Нейросети не обучаются — используется только поиск по документам.
 
-Прототип поисковой системы по внутренним документам: пользователь задаёт вопрос
-на естественном языке, система находит релевантные фрагменты документов и
-показывает их с указанием источника.
+Стек технологий
+Python 3.10+
 
-## Стек
+scikit-learn (TF-IDF, косинусное сходство)
 
-- Python 3.10+
-- scikit-learn (TF-IDF, косинусное сходство)
-- Streamlit (интерфейс)
-- Docker (упаковка)
+Streamlit (веб-интерфейс)
 
-## Структура
+Docker и Docker Compose (контейнеризация)
+
+GitHub Actions (CI/CD пайплайн)
+
+Структура проекта
 .
 ├── app.py # главная страница Streamlit
 ├── pages/ # страницы Streamlit
@@ -35,89 +35,136 @@
 │ └── metrics.json # результаты оценки (генерируется)
 ├── docs/ # interview.md, scenarios.md, architecture.md
 ├── notebooks/ # эксперименты
+├── .github/workflows/ # CI пайплайн (GitHub Actions)
 ├── requirements.txt
 ├── Dockerfile
+├── docker-compose.yml
 └── .gitignore
 
-text
+Как это работает (Техническая часть)
+Чанкинг: Документы нарезаются на фрагменты по 300 слов с перекрытием 50 слов, чтобы не терять контекст на границах.
 
-## Запуск через Docker
+Индексация: Используется TF-IDF (Term Frequency — Inverse Document Frequency) из библиотеки scikit-learn.
 
-Для запуска проекта вам понадобятся установленные [Docker](https://www.docker.com/products/docker-desktop/) и Docker Compose.
+Поиск: Сходство запроса и чанков считается через косинусное расстояние. Система выдаёт топ-3 наиболее релевантных фрагмента.
 
-1. Склонируйте репозиторий и перейдите в папку проекта:
-   ```bash
-   git clone https://github.com/warmackus/rag-assistant-bvt2505
-   cd rag-assistant-bvt2505
-   ```
+Оценка: Метрики Precision@3 и Recall@3 считаются на основе эталонной разметки (gold.jsonl), которую можно собрать через страницу «Разметка» в приложении.
 
-## Быстрый старт
+🚀 Быстрый старт (полный пайплайн)
+Склонируйте репозиторий и перейдите в папку проекта:
 
-```bash
+git clone https://github.com/warmackus/rag-assistant-bvt2505
+cd rag-assistant-bvt2505
+
+Создайте виртуальное окружение и установите зависимости:
+
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+Windows: .venv\Scripts\activate
+Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-python -m src.chunking           # нарезать документы из data/docs/
-streamlit run app.py             # запустить интерфейс
-```
+Нарежьте документы на чанки:
 
-## Подготовка данных
+python -m src.chunking
 
-Исходные PDF в репозиторий не коммитятся — их нужно получить отдельно
-и подготовить локально.
+Постройте поисковый индекс:
 
-1. **Получите данные.** PDF документов `Data1_10_*.pdf` приходят архивом (`.zip`)
-   или отдельными файлами — их выдаёт тимлид / Data Engineer команды.
-2. **Положите их в `data/raw/`** (создайте папку, если её нет). Подойдёт и
-   архив целиком, и отдельные PDF:
-   ```text
-   data/raw/
-   └── Data.zip             # архив с Data1_10_*.pdf
-   ```
-3. **Запустите `prepare_data.py`** из корня репозитория:
-   ```bash
-   python -m src.prepare_data
-   ```
-   Скрипт распакует архивы из `data/raw/` (в `data/raw/_unzipped/`), скопирует все
-   `Data1_10_*.pdf` в `data/docs/` и выведет отчёт: сколько архивов распаковано
-   и сколько PDF оказалось в `data/docs/`. Если PDF не нашлось, скрипт сообщит
-   об этом и завершится с кодом 1.
-4. **Нарежьте документы на чанки** (получится `data/chunks.jsonl`):
-   `python -m src.chunking` или ноутбук `notebooks/01_prepare_chunks.ipynb`.
-5. **Проверьте `chunks.jsonl`** скриптом `validate_chunks.py`:
-   ```bash
-   python -m src.validate_chunks
-   ```
-   Проверяется: `id` идут подряд с 0, нет пустых `text`, в чанке не больше 300 слов,
-   нет дубликатов `text`, нет лишних полей. В отчёте — число чанков, число
-   документов и список ошибок (если есть). При ошибках код возврата 1.
+python -m src.index
 
-> **Важно:** PDF (`data/docs/*.pdf`) и папка `data/raw/` добавлены в `.gitignore` —
-> не коммитьте их. Перед коммитом проверяйте `git status`.
+Запустите интерфейс:
+
+streamlit run app.py
+
+Подготовка данных
+Исходные PDF в репозиторий не коммитятся — их нужно получить отдельно и подготовить локально.
+
+Получите данные. PDF документов Data1_10_*.pdf приходят архивом (.zip) или отдельными файлами — их выдаёт тимлид / Data Engineer команды.
+
+Положите их в data/raw/ (создайте папку, если её нет). Подойдёт и архив целиком, и отдельные PDF:
+
+data/raw/
+└── Data.zip # архив с Data1_10_*.pdf
+
+Запустите prepare_data.py из корня репозитория:
+
+python -m src.prepare_data
+
+Скрипт распакует архивы из data/raw/ (в data/raw/unzipped/), скопирует все Data1_10*.pdf в data/docs/ и выведет отчёт: сколько архивов распаковано и сколько PDF оказалось в data/docs/. Если PDF не нашлось, скрипт сообщит об этом и завершится с кодом 1.
+
+Нарежьте документы на чанки (получится data/chunks.jsonl): python -m src.chunking или ноутбук notebooks/01_prepare_chunks.ipynb.
+
+Проверьте chunks.jsonl скриптом validate_chunks.py:
+
+python -m src.validate_chunks
+
+Проверяется: id идут подряд с 0, нет пустых text, в чанке не больше 300 слов, нет дубликатов text, нет лишних полей. В отчёте — число чанков, число документов и список ошибок (если есть). При ошибках код возврата 1.
+
+Важно: PDF (data/docs/*.pdf) и папка data/raw/ добавлены в .gitignore — не коммитьте их. Перед коммитом проверяйте git status.
+
+🐳 Запуск через Docker (Рекомендуемый способ)
+Для запуска проекта вам понадобятся установленные Docker и Docker Compose.
+
+Склонируйте репозиторий и перейдите в папку проекта:
+
+git clone https://github.com/warmackus/rag-assistant-bvt2505
+cd rag-assistant-bvt2505
+
+Запустите сборку и старт контейнера одной командой:
+
+docker compose up --build
+
+Откройте приложение в браузере по адресу: http://localhost:8501
+
+Чтобы остановить приложение, нажмите Ctrl+C в терминале, а затем выполните:
+
+docker compose down
+
+📊 Результаты и метрики
+Средние метрики качества поиска (Precision@3 и Recall@3) заполняются после запуска скрипта оценки:
+
+python -m src.evaluate
+
+Результаты сохраняются в data/metrics.json и автоматически отображаются на странице «Метрики» в приложении.
+
+📈 Мониторинг
+Для контроля работоспособности приложения в Dockerfile настроен HEALTHCHECK. Docker автоматически проверяет эндпоинт http://localhost:8501/_stcore/health каждые 30 секунд.
+В docker-compose.yml настроены параметры проверки здоровья и ограничение размера логов (максимум 3 файла по 10 МБ).
+
+Как проверить статус: после запуска (docker compose up -d) выполните команду:
+
+docker ps
+
+В колонке STATUS должно быть указано Up (healthy).
+
+⚙️ CI/CD (Непрерывная интеграция)
+В проекте настроен GitHub Actions пайплайн (.github/workflows/ci.yml). При каждом пуше в main или создании Pull Request автоматически:
+
+Устанавливается Python 3.11.
+
+Устанавливаются зависимости из requirements.txt.
+
+Проверяется синтаксис всех Python-файлов (py_compile).
+
+Это гарантирует, что код не сломается при слиянии.
+
 Контракты данных
 chunks.jsonl: {"id": int, "text": str, "source": str, "chunk_num": int}
 
-search(query: str, k: int) -> list[dict]:
-[{"id": int, "text": str, "source": str, "chunk_num": int, "score": float}]
+search(query: str, k: int): [{"id": int, "text": str, "source": str, "chunk_num": int, "score": float}]
 
 gold.jsonl: {"query": str, "relevant_ids": [int, ...]}
 
-metrics.json: [{"query": str, "precision@3": float, "recall@3": float}]
-
-Метрики
-Precision@k — доля релевантных среди топ-k выданных фрагментов.
-
-Recall@k — доля найденных релевантных среди всех релевантных.
+metrics.json: {"avg_precision": float, "avg_recall": float, "details": [...]}
 
 Команда и роли
 Роль	Зона ответственности
 Product Owner + Тимлид	Требования, разметка, метрики, отчёт, презентация
-Data Engineer	Документы, чанкинг, chunks.jsonl
-Data Scientist	Индекс, search(), эксперименты с методами
-MLOps / Backend	Docker, requirements.txt, запуск, README
-Frontend / Визуализатор	Streamlit-страницы, дашборд метрик, скриншоты
-Правила работы с git
+Data Engineer (A)	Документы, чанкинг, chunks.jsonl
+Data Scientist (B)	Индекс, search(), эксперименты с методами
+MLOps / Backend (C)	Docker, requirements.txt, запуск, README, CI/CD
+Frontend / Визуализатор (D)	Streamlit-страницы, дашборд метрик, скриншоты
+Правила работы с Git
 Никто не пушит в main напрямую.
 
 Каждая задача — отдельная ветка от main: номер-задачи-краткое-описание.
