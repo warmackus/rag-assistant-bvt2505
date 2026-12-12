@@ -147,3 +147,8 @@ def search(query: str, k: int = 3) -> List[Dict[str, Any]]:
     if _default_engine is None:
         _default_engine = TFIDFSearch()
     return _default_engine.search(query, k=k)
+
+
+if __name__ == "__main__":
+    results = search("тестовый запрос", k=3)
+    print(results)
