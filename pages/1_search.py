@@ -11,7 +11,7 @@ if submitted:
     st.session_state.pop('search_results', None)
     st.session_state.pop('search_query', None)
     if not query.strip():
-        st.warning('Введите вопрос.')
+        st.info('Введите вопрос.')
     else:
         try:
             from src.index import search
@@ -31,7 +31,7 @@ if 'search_results' in st.session_state:
     st.subheader('Результаты поиска')
     st.text(f"Вопрос: {st.session_state['search_query']}")
     if not results:
-        st.info('Подходящие фрагменты не найдены.')
+        st.warning('Подходящие фрагменты не найдены.')
     for number, result in enumerate(results, 1):
         st.markdown(f'**Результат {number}**')
         st.text(f"Источник: {result['source']} | Фрагмент: {result['chunk_num']}")
