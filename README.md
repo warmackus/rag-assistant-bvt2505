@@ -49,9 +49,9 @@ text
    ```bash
    git clone https://github.com/warmackus/rag-assistant-bvt2505
    cd rag-assistant-bvt2505
-   
-## Быстрый старт
+   ```
 
+## Быстрый старт
 
 ```bash
 python -m venv .venv
@@ -60,6 +60,41 @@ pip install -r requirements.txt
 
 python -m src.chunking           # нарезать документы из data/docs/
 streamlit run app.py             # запустить интерфейс
+```
+
+## Подготовка данных
+
+Исходные PDF в репозиторий не коммитятся — их нужно получить отдельно
+и подготовить локально.
+
+1. **Получите данные.** PDF документов `Data1_10_*.pdf` приходят архивом (`.zip`)
+   или отдельными файлами — их выдаёт тимлид / Data Engineer команды.
+2. **Положите их в `data/raw/`** (создайте папку, если её нет). Подойдёт и
+   архив целиком, и отдельные PDF:
+   ```text
+   data/raw/
+   └── Data.zip             # архив с Data1_10_*.pdf
+   ```
+3. **Запустите `prepare_data.py`** из корня репозитория:
+   ```bash
+   python -m src.prepare_data
+   ```
+   Скрипт распакует архивы из `data/raw/` (в `data/raw/_unzipped/`), скопирует все
+   `Data1_10_*.pdf` в `data/docs/` и выведет отчёт: сколько архивов распаковано
+   и сколько PDF оказалось в `data/docs/`. Если PDF не нашлось, скрипт сообщит
+   об этом и завершится с кодом 1.
+4. **Нарежьте документы на чанки** (получится `data/chunks.jsonl`):
+   `python -m src.chunking` или ноутбук `notebooks/01_prepare_chunks.ipynb`.
+5. **Проверьте `chunks.jsonl`** скриптом `validate_chunks.py`:
+   ```bash
+   python -m src.validate_chunks
+   ```
+   Проверяется: `id` идут подряд с 0, нет пустых `text`, в чанке не больше 300 слов,
+   нет дубликатов `text`, нет лишних полей. В отчёте — число чанков, число
+   документов и список ошибок (если есть). При ошибках код возврата 1.
+
+> **Важно:** PDF (`data/docs/*.pdf`) и папка `data/raw/` добавлены в `.gitignore` —
+> не коммитьте их. Перед коммитом проверяйте `git status`.
 Контракты данных
 chunks.jsonl: {"id": int, "text": str, "source": str, "chunk_num": int}
 
