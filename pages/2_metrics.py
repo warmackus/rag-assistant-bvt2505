@@ -1,38 +1,36 @@
-import streamlit as st
-import pandas as pd
 import json
-import os
+from pathlib import Path
 
-st.set_page_config(page_title="Метрики", layout="wide")
+import pandas as pd
+import streamlit as st
 
-st.title("📊 Метрики поиска")
-st.markdown("Дашборд с оценкой качества поиска (Precision@3 и Recall@3).")
+st.title('Метрики поиска')
+metrics_path = Path(__file__).resolve().parents[1] / 'data' / 'metrics.json'
+try:
+    data = json.loads(metrics_path.read_text(encoding='utf-8'))
+    # The existing src.evaluate writes a list; also accept the documented object.
+    details = data if isinstance(data, list) else data['details']
+    if not details:
+        st.info('Нет результатов оценки. Запустите python -m src.evaluate.')
+        st.stop()
+    df = pd.DataFrame(details)
+    required = ['query', 'precision@3', 'recall@3']
+    if not set(required) <= set(df.columns):
+        raise ValueError('В файле метрик отсутствуют необходимые столбцы.')
+    for key in required[1:]:
+        df[key] = pd.to_numeric(df[key], errors='raise')
+        if not df[key].between(0, 1).all():
+            raise ValueError('Метрики должны быть числами от 0 до 1.')
+except (OSError, ValueError, TypeError, KeyError) as error:
+    st.warning(f'Метрики недоступны. Запустите `python -m src.evaluate`. ({error})')
+    st.stop()
 
-METRICS_FILE = "data/metrics.json"
-
-if not os.path.exists(METRICS_FILE):
-    st.warning("⚠️ Файл с метриками не найден. Пожалуйста, запустите скрипт оценки: `python -m src.evaluate`")
-else:
-    with open(METRICS_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    
-    # Достаем средние значения
-    avg_precision = data.get("avg_precision", 0.0)
-    avg_recall = data.get("avg_recall", 0.0)
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        st.metric(label="Средняя Precision@3", value=f"{avg_precision:.2%}")
-    with col2:
-        st.metric(label="Средняя Recall@3", value=f"{avg_recall:.2%}")
-    
-    st.subheader("Детализация по вопросам")
-    
-    if "details" in data and len(data["details"]) > 0:
-        df = pd.DataFrame(data["details"])
-        st.dataframe(df, use_container_width=True)
-        
-        if "precision" in df.columns:
-            st.bar_chart(df, x=df.columns[0], y="precision")
-    else:
-        st.info("Нет детальной информации по вопросам (поле 'details' отсутствует в JSON).")
+left, right = st.columns(2)
+left.metric('Средняя Precision@3', f"{df['precision@3'].mean():.2%}")
+right.metric('Средняя Recall@3', f"{df['recall@3'].mean():.2%}")
+st.caption(f'Оценено вопросов: {len(df)}. Расчёт по существующим relevant_ids из gold.jsonl.')
+st.subheader('Результаты по вопросам')
+st.dataframe(df[required], use_container_width=True)
+chart = df[['precision@3', 'recall@3']].copy()
+chart.index = [f'Вопрос {i + 1}' for i in range(len(chart))]
+st.bar_chart(chart)
