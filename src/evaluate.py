@@ -1,4 +1,4 @@
-"""Метрики качества поиска.
+"""Метрики качества поиска. Владелец: PO/Тимлид.
 
 Запуск: python -m src.evaluate
 Читает data/gold.jsonl, вызывает search() из src.index, пишет data/metrics.json.
@@ -11,11 +11,11 @@ from src.index import search
 
 GOLD_PATH = Path("data/gold.jsonl")
 METRICS_PATH = Path("data/metrics.json")
-K = 3
+K3 = 3
+K10 = 10
 
 
 def precision_at_k(retrieved_ids: list, relevant_ids: set, k: int) -> float:
-    """Доля правильных среди топ-k выданных."""
     top = retrieved_ids[:k]
     if not top:
         return 0.0
@@ -23,7 +23,6 @@ def precision_at_k(retrieved_ids: list, relevant_ids: set, k: int) -> float:
 
 
 def recall_at_k(retrieved_ids: list, relevant_ids: set, k: int) -> float:
-    """Доля найденных правильных среди всех правильных."""
     if not relevant_ids:
         return 0.0
     top = retrieved_ids[:k]
@@ -53,13 +52,15 @@ def main():
             skipped += 1
             continue
 
-        hits = search(query, k=K)
+        hits = search(query, k=K10)
         retrieved_ids = [h["id"] for h in hits]
 
         results.append({
             "query": query,
-            "precision@3": precision_at_k(retrieved_ids, relevant, K),
-            "recall@3": recall_at_k(retrieved_ids, relevant, K),
+            "precision@3": precision_at_k(retrieved_ids, relevant, K3),
+            "recall@3": recall_at_k(retrieved_ids, relevant, K3),
+            "precision@10": precision_at_k(retrieved_ids, relevant, K10),
+            "recall@10": recall_at_k(retrieved_ids, relevant, K10),
         })
 
     if not results:
@@ -70,11 +71,13 @@ def main():
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    avg_p = sum(r["precision@3"] for r in results) / len(results)
-    avg_r = sum(r["recall@3"] for r in results) / len(results)
-    print(f"Оценено вопросов: {len(results)} (пропущено: {skipped})")
-    print(f"Средний precision@3: {avg_p:.3f}")
-    print(f"Средний recall@3: {avg_r:.3f}")
+    n = len(results)
+    avg = {k: sum(r[k] for r in results) / n for k in
+           ("precision@3", "recall@3", "precision@10", "recall@10")}
+
+    print(f"Оценено вопросов: {n} (пропущено: {skipped})")
+    for k, v in avg.items():
+        print(f"Средний {k}: {v:.3f}")
     print(f"Сохранено → {METRICS_PATH}")
 
 

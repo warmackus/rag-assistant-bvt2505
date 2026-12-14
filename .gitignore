@@ -7,7 +7,6 @@ venv/
 env/
 
 # Данные (генерируемые и сырые)
-data/metrics.json
 data/rag.db
 data/raw/
 data/docs/*.pdf
